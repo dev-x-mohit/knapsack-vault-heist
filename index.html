@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Knapsack Vault — 0/1 Knapsack DP Heist Puzzle</title>
+  <meta name="description" content="Noir Vault heist puzzle powered by 0/1 Knapsack Dynamic Programming with live 2D DP table visualization and optimal subset backtracking.">
+  <!-- Google Fonts: Playfair Display & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
+  <!-- Bootstrap 5.3.3 CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="noir-body">
+  <div class="vault-scanlines" aria-hidden="true"></div>
+
+  <!-- Top Noir Header -->
+  <header class="vault-header border-bottom">
+    <div class="container-fluid px-3 px-lg-4 py-2 d-flex flex-wrap align-items-center justify-content-between gap-3">
+      <div class="d-flex align-items-center gap-3">
+        <!-- Unique SVG Brand Logo: Luxury Vault Dial & Diamond -->
+        <svg class="vault-logo" width="46" height="46" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Knapsack Vault Logo">
+          <circle cx="32" cy="32" r="29" fill="#18181f" stroke="#d97706" stroke-width="2.5"/>
+          <circle cx="32" cy="32" r="23" stroke="#d97706" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="3 3"/>
+          <circle cx="32" cy="32" r="15" fill="#111115" stroke="#dc2626" stroke-width="1.8"/>
+          <!-- Dial Spokes -->
+          <line x1="32" y1="6" x2="32" y2="13" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"/>
+          <line x1="32" y1="51" x2="32" y2="58" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"/>
+          <line x1="6" y1="32" x2="13" y2="32" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"/>
+          <line x1="51" y1="32" x2="58" y2="32" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- Center Gem -->
+          <polygon points="32,22 40,30 32,42 24,30" fill="#d97706" fill-opacity="0.2" stroke="#fbbf24" stroke-width="1.6"/>
+          <polyline points="24,30 40,30" stroke="#fbbf24" stroke-width="1.2"/>
+        </svg>
+        <div>
+          <div class="d-flex align-items-center gap-2">
+            <h1 class="h4 mb-0 brand-title">KNAPSACK VAULT</h1>
+            <span class="badge vault-badge-crimson font-mono">0/1 DP</span>
+          </div>
+          <p class="mb-0 text-muted-noir small font-mono">Noir Heist Optimization &bull; 2D Dynamic Programming</p>
+        </div>
+      </div>
+
+      <!-- Difficulty & Controls Toolbar -->
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="btn-group btn-group-sm" role="group" aria-label="Vault Difficulty">
+          <button type="button" class="btn vault-btn-outline active" data-difficulty="rookie" id="diff-rookie" title="5 Artifacts, 10 kg Capacity">Rookie</button>
+          <button type="button" class="btn vault-btn-outline" data-difficulty="master" id="diff-master" title="7 Artifacts, 15 kg Capacity">Master</button>
+          <button type="button" class="btn vault-btn-outline" data-difficulty="casino" id="diff-casino" title="9 Artifacts, 20 kg Capacity">Grand</button>
+        </div>
+
+        <button type="button" class="btn btn-sm vault-btn-brass" id="btn-new-heist" title="Generate a new vault puzzle (N)">
+          New Vault
+        </button>
+
+        <button type="button" class="btn btn-sm vault-btn-outline" id="btn-mute" aria-pressed="false" title="Toggle Sound Effects (M)">
+          <span id="mute-icon">&#128266;</span> <span id="mute-label">Audio On</span>
+        </button>
+
+        <button type="button" class="btn btn-sm vault-btn-outline" id="btn-help" aria-expanded="false" aria-controls="how-to-play-panel" title="How to Play & DP Formula (H)">
+          ? Legend
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Collapsible How-to-Play Legend -->
+  <section id="how-to-play-panel" class="vault-legend border-bottom d-none" aria-label="How to Play and Algorithm Legend">
+    <div class="container-fluid px-3 px-lg-4 py-3">
+      <div class="row g-3 align-items-center">
+        <div class="col-lg-5">
+          <h2 class="h6 text-brass font-mono text-uppercase mb-1">Heist Briefing</h2>
+          <p class="small mb-1 text-light-noir">
+            Click or drag luxury artifacts from the <strong>Vault Pedestals</strong> into your <strong>Duffel Bag</strong> without exceeding weight capacity <code class="text-brass">W</code>.
+            When ready, click <strong class="text-crimson">Run DP Optimal</strong> to watch the 0/1 Knapsack table compute the theoretical maximum loot and backtrack the exact optimal subset.
+          </p>
+        </div>
+        <div class="col-lg-4">
+          <h2 class="h6 text-brass font-mono text-uppercase mb-1">0/1 Recurrence Relation</h2>
+          <div class="formula-box font-mono small">
+            dp[i][w] = max( dp[i-1][w], dp[i-1][w - wt<sub>i</sub>] + val<sub>i</sub> )
+          </div>
+          <div class="d-flex flex-wrap gap-3 mt-2 small font-mono">
+            <span><span class="legend-dot dot-active"></span> Active Cell</span>
+            <span><span class="legend-dot dot-candidate"></span> Candidate</span>
+            <span><span class="legend-dot dot-optimal"></span> Backtrack Optimal</span>
+          </div>
+        </div>
+        <div class="col-lg-3">
+          <h2 class="h6 text-brass font-mono text-uppercase mb-1">Keyboard Shortcuts</h2>
+          <div class="small font-mono text-muted-noir">
+            <div><kbd>1</kbd>-<kbd>9</kbd> / <kbd>&larr;</kbd><kbd>&rarr;</kbd> + <kbd>Space</kbd> Toggle artifact</div>
+            <div><kbd>D</kbd> Run DP &bull; <kbd>S</kbd> Step DP &bull; <kbd>A</kbd> Auto-Solve</div>
+            <div><kbd>R</kbd> Reset Bag &bull; <kbd>N</kbd> New Vault &bull; <kbd>M</kbd> Mute</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main class="container-fluid px-3 px-lg-4 py-3">
+    <!-- Live Algorithm Telemetry HUD -->
+    <section class="row g-2 mb-3" aria-label="Live Algorithm Telemetry HUD">
+      <div class="col-6 col-md-3">
+        <div class="hud-card">
+          <div class="hud-label font-mono">DUFFEL WEIGHT</div>
+          <div class="hud-value font-mono" id="hud-weight">0 / 10 <span class="hud-unit">kg</span></div>
+          <div class="progress vault-progress mt-1" role="progressbar" aria-label="Bag Weight Capacity">
+            <div class="progress-bar" id="hud-weight-bar" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="hud-card">
+          <div class="hud-label font-mono">YOUR LOOT VALUE</div>
+          <div class="hud-value font-mono text-brass" id="hud-value">$0</div>
+          <div class="hud-sub font-mono" id="hud-items-count">0 artifacts packed</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="hud-card">
+          <div class="hud-label font-mono">DP OPTIMAL TARGET</div>
+          <div class="hud-value font-mono text-crimson" id="hud-optimal">&mdash;</div>
+          <div class="hud-sub font-mono" id="hud-efficiency">Run DP to reveal</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="hud-card">
+          <div class="hud-label font-mono">DP TELEMETRY</div>
+          <div class="hud-value font-mono" id="hud-dp-progress">IDLE</div>
+          <div class="hud-sub font-mono" id="hud-complexity">Time O(N&middot;W) &bull; Space O(N&middot;W)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Primary Split: Interactive 2D Vault Canvas + Action Bar & 2D DP Matrix -->
+    <div class="row g-3">
+      <!-- Left Column: Interactive Vault Canvas & Controls -->
+      <div class="col-xl-7 d-flex flex-column gap-3">
+        <div class="vault-panel p-2 p-md-3">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+            <div class="d-flex align-items-center gap-2">
+              <span class="vault-status-dot" id="vault-status-dot"></span>
+              <span class="font-mono small text-uppercase tracking-wide" id="vault-status-text">VAULT UNLOCKED &mdash; PACK YOUR DUFFEL</span>
+            </div>
+            <div class="font-mono small text-muted-noir" id="canvas-hint">Click or drag artifacts into the bag</div>
+          </div>
+
+          <!-- 2D Interactive Canvas -->
+          <div class="canvas-wrapper">
+            <canvas id="vault-canvas" tabindex="0" aria-label="Interactive Vault Artifacts and Duffel Bag Board"></canvas>
+          </div>
+
+          <!-- Action Controls Bar -->
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3 pt-2 border-top border-noir">
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn vault-btn-crimson fw-semibold" id="btn-run-dp">
+                Run DP Optimal
+              </button>
+              <button type="button" class="btn vault-btn-outline" id="btn-step-dp" title="Step through DP table one cell at a time (S)">
+                Step DP
+              </button>
+              <button type="button" class="btn vault-btn-brass" id="btn-auto-solve" title="Pack the optimal DP subset into your bag (A)">
+                Auto-Solve Bag
+              </button>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn vault-btn-outline" id="btn-reset" title="Empty bag and reset DP table (R)">
+                Reset
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Accessible Artifact Quick-Toggle Strip (also mirrors keyboard/mouse state) -->
+        <div class="vault-panel p-2 p-md-3">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <h2 class="h6 mb-0 font-mono text-brass text-uppercase">Vault Manifest</h2>
+            <span class="font-mono small text-muted-noir" id="manifest-summary">Select items within capacity</span>
+          </div>
+          <div class="row g-2" id="manifest-list" role="list" aria-label="Vault Artifacts Manifest"></div>
+        </div>
+      </div>
+
+      <!-- Right Column: 2D DP Table & Backtracking Inspector -->
+      <div class="col-xl-5 d-flex flex-column gap-3">
+        <div class="vault-panel p-2 p-md-3 flex-grow-1 d-flex flex-column">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+            <div>
+              <h2 class="h6 mb-0 font-mono text-brass text-uppercase">2D DP Matrix &mdash; dp[i][w]</h2>
+              <div class="font-mono small text-muted-noir" id="dp-step-explain">Press "Run DP Optimal" or "Step DP" to compute table</div>
+            </div>
+            <div class="d-flex align-items-center gap-2 font-mono small">
+              <label for="dp-speed" class="text-muted-noir mb-0">Speed</label>
+              <select id="dp-speed" class="form-select form-select-sm vault-select" aria-label="DP Animation Speed">
+                <option value="fast">Fast</option>
+                <option value="normal" selected>Normal</option>
+                <option value="slow">Slow</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Scrollable DP Table Container -->
+          <div class="dp-table-container flex-grow-1" id="dp-table-container">
+            <table class="dp-table font-mono" id="dp-table" aria-label="0/1 Knapsack Dynamic Programming Table">
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <!-- Optimal Subset Backtracking Readout -->
+          <div class="backtrack-box mt-3 p-2 rounded">
+            <div class="d-flex align-items-center justify-content-between mb-1">
+              <span class="font-mono small text-uppercase text-brass">Optimal Subset Backtrack</span>
+              <span class="font-mono small text-muted-noir" id="backtrack-status">Waiting for DP</span>
+            </div>
+            <div class="font-mono small" id="backtrack-items">
+              <span class="text-muted-noir">No optimal path traced yet.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
